@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản Lý Đơn Hàng - Coffee App Admin</title>
+    <style>
+        :root {
+            --primary: #6f4e37;
+            --primary-hover: #5a3e2b;
+            --bg: #f8f9fa;
+            --surface: #ffffff;
+            --border: #dee2e6;
+            --text: #333333;
+            --danger: #dc3545;
+            --success: #28a745;
+            --warning: #ffc107;
+            --info: #17a2b8;
+        }
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { margin: 0; padding: 20px; background-color: var(--bg); color: var(--text); }
+        .container { max-width: 1100px; margin: 0 auto; background: var(--surface); padding: 24px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+        
+        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--border); padding-bottom: 16px; margin-bottom: 20px; }
+        .header h1 { margin: 0; color: var(--primary); font-size: 24px; }
+        .nav-links a { text-decoration: none; color: var(--primary); font-weight: 600; margin-left: 16px; }
+        .nav-links a:hover { text-decoration: underline; }
+
+        .filter-bar { display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+        .filter-bar input, .filter-bar select { padding: 8px 12px; border: 1px solid var(--border); border-radius: 4px; font-size: 14px; }
+        .filter-bar input { flex: 1; max-width: 350px; }
+
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid var(--border); font-size: 14px; vertical-align: middle; }
+        th { background-color: var(--primary); color: white; }
+        tr:hover { background-color: #f5f5f5; }
+        
+        .badge { padding: 4px 8px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+        .badge-pending { background: #fff3cd; color: #856404; }
+        .badge-shipping { background: #d1ecf1; color: #0c5460; }
+        .badge-completed { background: #d4edda; color: #155724; }
+        .badge-cancelled { background: #f8d7da; color: #721c24; }
+
+        .btn { padding: 5px 10px; border: none; border-radius: 4px; cursor: pointer; font-weight: 600; font-size: 12px; }
+        .btn-view { background: var(--info); color: white; }
+        .btn-status { background: var(--warning); color: #000; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>Quản Lý Đơn Hàng</h1>
+        <div class="nav-links">
+            <a href="accounts.html">Tài khoản</a>
+            <a href="employees.html">Nhân viên</a>
+            <a href="products.html">Sản phẩm</a>
+            <a href="orders.html">Đơn hàng</a>
+            <a href="../index.html">Trang chủ</a>
+        </div>
+    </div>
+
+    <div class="filter-bar">
+        <input type="text" id="searchInput" placeholder="Tìm theo mã đơn hoặc tên khách hàng...">
+        <select id="statusFilter">
+            <option value="">Tất cả trạng thái</option>
+            <option value="Chờ xử lý">Chờ xử lý</option>
+            <option value="Đang giao">Đang giao</option>
+            <option value="Đã giao">Đã giao</option>
+            <option value="Đã hủy">Đã hủy</option>
+        </select>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Mã ĐH</th>
+                <th>Khách hàng</th>
+                <th>SĐT / Địa chỉ</th>
+                <th>Tổng tiền</th>
+                <th>Trạng thái</th>
+                <th>Thao tác</th>
+            </tr>
+        </thead>
+        <tbody id="orderTableBody"></tbody>
+    </table>
+</div>
+
+<script>
+    const defaultOrders = [
+        { id: 'DH001', customer: 'Nguyễn Văn Nam', phone: '0905123456', address: '128 Nguyễn Thị Minh Khai', total: 60000, status: 'Chờ xử lý' },
+        { id: 'DH002', customer: 'Trần Thị Mai', phone: '0918987654', address: '45 Lê Duẩn', total: 35000, status: 'Đang giao' }
+    ];
+
+    let orders = JSON.parse(localStorage.getItem('coffee_orders')) || defaultOrders;
+
+    const tableBody = document.getElementById('orderTableBody');
+    const searchInput = document.getElementById('searchInput');
+    const statusFilter = document.getElementById('statusFilter');
+
+    function saveAndRender() {
+        localStorage.setItem('coffee_orders', JSON.stringify(orders));
+        renderTable();
+    }
+
+    function renderTable() {
+        const search = searchInput.value.toLowerCase();
+        const status = statusFilter.value;
+        
+        tableBody.innerHTML = '';
+        orders.forEach((order, index) => {
+            const matchSearch = order.id.toLowerCase().includes(search) || order.customer.toLowerCase().includes(search);
+            const matchStatus = !status || order.status === status;
+            if (!matchSearch || !matchStatus) return;
+
+            let badgeClass = 'badge-pending';
+            if (order.status === 'Đang giao') badgeClass = 'badge-shipping';
+            if (order.status === 'Đã giao') badgeClass = 'badge-completed';
+            if (order.status === 'Đã hủy') badgeClass = 'badge-cancelled';
+
+            const row = `
+                <tr>
+                    <td><strong>${order.id}</strong></td>
+                    <td>${order.customer}</td>
+                    <td>${order.phone}<br><small style="color:#666">${order.address}</small></td>
+                    <td>${Number(order.total).toLocaleString('vi-VN')} đ</td>
+                    <td><span class="badge ${badgeClass}">${order.status}</span></td>
+                    <td>
+                        <button class="btn btn-status" onclick="changeStatus(${index})">Đổi trạng thái</button>
+                    </td>
+                </tr>
+            `;
+            tableBody.insertAdjacentHTML('beforeend', row);
+        });
+    }
+
+    window.changeStatus = function(index) {
+        const statuses = ['Chờ xử lý', 'Đang giao', 'Đã giao', 'Đã hủy'];
+        let currentIdx = statuses.indexOf(orders[index].status);
+        let nextIdx = (currentIdx + 1) % statuses.length;
+        orders[index].status = statuses[nextIdx];
+        saveAndRender();
+    };
+
+    searchInput.addEventListener('input', renderTable);
+    statusFilter.addEventListener('change', renderTable);
+
+    renderTable();
+</script>
+
+</body>
+</html>
